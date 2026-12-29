@@ -1,5 +1,5 @@
 
-name: Build Dyud-thn
+name: Build CrownHearts
 
 on:
   push:
@@ -13,11 +13,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
+          cache: maven
 
       - name: Inspect repository
         run: |
@@ -36,7 +37,7 @@ jobs:
               exit 1
             fi
 
-            echo "Extracting $ZIP"
+            echo "Extracting: $ZIP"
             mkdir -p extracted
             unzip -o "$ZIP" -d extracted
           fi
@@ -44,19 +45,27 @@ jobs:
           POM=$(find . -type f -name pom.xml -print -quit)
 
           if [ -z "$POM" ]; then
-            echo "ERROR: pom.xml still missing after extraction!"
+            echo "ERROR: pom.xml not found after extraction!"
             exit 1
           fi
 
           echo "Found Maven project: $POM"
           echo "POM_PATH=$POM" >> "$GITHUB_ENV"
 
-      - name: Build plugin
-        run: mvn -B clean package -f "$POM_PATH"
+      - name: Verify Java version
+        run: |
+          java -version
+          javac -version
+          mvn -version
 
-      - name: Upload JAR
+      - name: Build CrownHearts
+        run: |
+          mvn -B clean package -f "$POM_PATH"
+
+      - name: Upload CrownHearts JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Dyud-thn
+          name: CrownHearts
           path: '**/target/*.jar'
           if-no-files-found: error
+          retention-days: 30
