@@ -1,5 +1,5 @@
 
-name: Build CrownHearts
+name: Build Dyud-thn
 
 on:
   push:
@@ -14,43 +14,49 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
 
-      - name: Extract project if needed
+      - name: Inspect repository
         run: |
-          if [ -z "$(find . -name pom.xml -print -quit)" ]; then
+          echo "Repository files:"
+          find . -maxdepth 5 -type f
+
+      - name: Find and extract project
+        run: |
+          POM=$(find . -type f -name pom.xml -print -quit)
+
+          if [ -z "$POM" ]; then
             ZIP=$(find . -type f -iname "*.zip" -print -quit)
 
             if [ -z "$ZIP" ]; then
-              echo "ERROR: No Maven project or ZIP file found!"
-              echo "Repository files:"
-              find . -maxdepth 4 -type f
+              echo "ERROR: No pom.xml or ZIP archive found!"
               exit 1
             fi
 
-            echo "Extracting: $ZIP"
+            echo "Extracting $ZIP"
+            mkdir -p extracted
             unzip -o "$ZIP" -d extracted
           fi
 
-      - name: Build CrownHearts
-        run: |
-          POM=$(find . -name pom.xml -print -quit)
+          POM=$(find . -type f -name pom.xml -print -quit)
 
           if [ -z "$POM" ]; then
-            echo "ERROR: pom.xml not found!"
+            echo "ERROR: pom.xml still missing after extraction!"
             exit 1
           fi
 
-          echo "Building: $POM"
-          mvn -B clean package -f "$POM"
+          echo "Found Maven project: $POM"
+          echo "POM_PATH=$POM" >> "$GITHUB_ENV"
 
-      - name: Upload plugin
+      - name: Build plugin
+        run: mvn -B clean package -f "$POM_PATH"
+
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: CrownHearts
+          name: Dyud-thn
           path: '**/target/*.jar'
           if-no-files-found: error
